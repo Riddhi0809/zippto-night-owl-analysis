@@ -1,0 +1,23 @@
+
+# Virtual environments
+venv/
+.venv/
+env/
+dashboard/venv/
+
+# Python cache
+__pycache__/
+*.pyc
+
+# Jupyter temporary files
+.ipynb_checkpoints/
+
+# Secrets
+.env
+.env.*
+!.env.example
+secrets.toml
+
+# System files
+.DS_Store
+Thumbs.db
