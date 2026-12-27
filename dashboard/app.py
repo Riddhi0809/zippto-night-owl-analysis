@@ -22,7 +22,13 @@ except Exception as exc:
     st.error(f"Could not load the dashboard CSV files: {exc}")
     st.stop()
 
-required = {"week", "city", "store_id", "hour", "hour_band", "experiment_group", "orders", "gmv", "net_gmv", "net_revenue", "rider_cost", "store_cost", "on_time_orders", "margin"}
+required = {
+    "week", "city", "store_id", "hour", "hour_band",
+    "experiment_group", "orders", "gmv", "net_gmv",
+    "net_revenue", "rider_cost", "store_cost",
+    "on_time_orders", "margin", "refund_amount",
+    "refunded_orders"
+}
 missing = required - set(data.columns)
 if missing:
     st.error(f"dashboard_data.csv is missing required columns: {', '.join(sorted(missing))}")
@@ -59,7 +65,7 @@ def metrics_for(frame):
         "AOV": safe_divide(frame.gmv.sum(), orders),
         "Margin / order": safe_divide(frame.margin.sum(), orders),
         "On-time %": safe_divide(frame.on_time_orders.sum(), orders) * 100,
-        "Refund-adjusted revenue": frame.net_revenue.sum(),
+        "Net revenue (cost-sheet formula)": frame.net_revenue.sum(),
     }
 
 # Main tabs
@@ -72,12 +78,39 @@ with t_overview:
     m = metrics_for(filtered)
     c1, c2, c3 = st.columns(3)
     c1.metric("Delivered orders", f"{m['Orders']:,.0f}")
+    st.subheader("Refund analysis")
+
+    total_refunds = filtered["refunded_orders"].sum()
+    total_orders = filtered["orders"].sum()
+    refund_amount = filtered["refund_amount"].sum()
+
+    refund_rate = safe_divide(total_refunds, total_orders) * 100
+
+    r1, r2, r3 = st.columns(3)
+    r1.metric("Refunded orders", f"{total_refunds:,.0f}")
+    r2.metric("Refund amount (₹)", f"{refund_amount:,.2f}")
+    r3.metric("Refund rate", f"{refund_rate:.2f}%")
+
+    st.subheader("Refund breakdown by day and night")
+
+    refund_breakdown = filtered.groupby("hour_band").agg(
+        orders=("orders", "sum"),
+        refunded_orders=("refunded_orders", "sum"),
+        refund_amount=("refund_amount", "sum")
+    )
+
+    refund_breakdown["Refund rate (%)"] = (
+        refund_breakdown["refunded_orders"]
+        / refund_breakdown["orders"] * 100
+    )
+
+    st.dataframe(refund_breakdown.round(2), use_container_width=True)
     c2.metric("Net GMV (₹)", f"{m['Net GMV']:,.0f}")
     c3.metric("Average order value (₹)", f"{m['AOV']:,.2f}")
     c4, c5, c6 = st.columns(3)
     c4.metric("Contribution margin / order (₹)", f"{m['Margin / order']:,.2f}")
     c5.metric("On-time delivery", f"{m['On-time %']:.1f}%")
-    c6.metric("Net revenue (₹)", f"{m['Refund-adjusted revenue']:,.0f}")
+    c6.metric("Net revenue (₹)", f"{m['Net revenue (cost-sheet formula)']:,.0f}")
 
     st.subheader("Night versus day")
     nd = filtered.groupby("hour_band").agg(
