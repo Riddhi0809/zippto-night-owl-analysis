@@ -1,6 +1,8 @@
 import pandas as pd
 import streamlit as st
+from pathlib import Path
 
+BASE_DIR = Path(__file__).resolve().parent
 st.set_page_config(page_title="Zippto Night Delivery Analysis", page_icon="📊", layout="wide")
 st.title("Zippto Night Delivery Analysis")
 st.caption("Performance, city economics, customer repeat behaviour and free-delivery experiment")
@@ -8,10 +10,10 @@ st.caption("Performance, city economics, customer repeat behaviour and free-deli
 # Load notebook-generated datasets
 @st.cache_data
 def load_data():
-    data = pd.read_csv("dashboard_data.csv")
-    customers = pd.read_csv("customer_data.csv")
-    effects = pd.read_csv("experiment_effects.csv")
-    weekly = pd.read_csv("experiment_weekly.csv")
+    data = pd.read_csv(BASE_DIR / "dashboard_data.csv")
+    customers = pd.read_csv(BASE_DIR / "customer_data.csv")
+    effects = pd.read_csv(BASE_DIR / "experiment_effects.csv")
+    weekly = pd.read_csv(BASE_DIR / "experiment_weekly.csv")
     return data, customers, effects, weekly
 
 try:
